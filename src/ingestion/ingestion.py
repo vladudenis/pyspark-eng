@@ -28,13 +28,14 @@ def ingest_csv(
         spark.read.format("csv")
         .option("header", True)
         .option("inferSchema", False)
+        .option("escape", '"')
         .option("nullValue", "\u0000")
         .option("emptyValue", "")
         .load(file_path)
     )
 
     ingested = (
-        source.withColumn("_source_file", F.input_file_name())
+        source.withColumn("_source_file", F.col("_metadata.file_path"))
         .withColumn("_ingested_at", F.current_timestamp())
         .withColumn("_ingestion_date", F.to_date(F.col("_ingested_at")))
         .withColumn("_batch_id", F.lit(str(batch_id)))

@@ -1,6 +1,6 @@
 # Databricks notebook source
 # ruff: noqa: E402, F821
-"""Run the bronze load on a Databricks cluster.
+"""Run the bronze load on Databricks (serverless or a cluster).
 
 Open this notebook from the imported Git folder and run it. `spark` and
 `dbutils` come from the notebook.
@@ -12,18 +12,18 @@ from pathlib import Path
 notebook_path = (
     dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()
 )
-notebook_dir = Path(notebook_path if notebook_path.startswith("/") else f"/{notebook_path}").parent
-src_candidates = [
-    notebook_dir / "src",
-    Path("/Workspace") / str(notebook_dir).lstrip("/") / "src",
-]
-src_root = next((path for path in src_candidates if path.is_dir()), None)
-if src_root is None:
-    raise FileNotFoundError(
-        "Could not find notebooks/src next to this notebook. Looked at: "
-        + ", ".join(str(path) for path in src_candidates)
-    )
-sys.path.insert(0, str(src_root))
+notebook_dir = Path("/Workspace") / notebook_path.lstrip("/")
+src_root = notebook_dir.parent / "src"
+if not src_root.is_dir():
+    raise FileNotFoundError(f"Could not find {src_root}. Keep this notebook next to src.")
+
+if str(src_root) not in sys.path:
+    sys.path.insert(0, str(src_root))
+
+# Reload project modules so a `git pull` takes effect without detaching the notebook.
+for module_name in list(sys.modules):
+    if module_name.split(".")[0] in {"pipeline", "ingestion", "config"}:
+        del sys.modules[module_name]
 
 # COMMAND ----------
 

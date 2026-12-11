@@ -8,6 +8,14 @@ SILVER_SCHEMA = "silver"
 GOLD_SCHEMA = "gold"
 
 BRONZE = f"{CATALOG}.{BRONZE_SCHEMA}"
+SILVER = f"{CATALOG}.{SILVER_SCHEMA}"
+
+SILVER_TABLES = {
+    "customers": f"{SILVER}.customers",
+    "quarantine_customers": f"{SILVER}.quarantine_customers",
+    "orders": f"{SILVER}.orders",
+    "quarantine_orders": f"{SILVER}.quarantine_orders",
+}
 
 BRONZE_TABLES = {
     "customers": f"{BRONZE}.customers",
