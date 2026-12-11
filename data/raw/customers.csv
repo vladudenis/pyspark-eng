@@ -1,0 +1,10 @@
+customer_id,name,country,email,status,updated_at
+101,Alice,Austria,alice@example.com,active,2026-01-01T10:00:00
+101, Alice ,austria,alice.mueller@example.com,active,2026-02-01T09:30:00
+102,Bob,Germany,bob@example.com,active,2026-01-01T10:00:00
+103,Charlie,Austria,charlie@example.com,inactive,2026-01-15T10:00:00
+104,David,Switzerland,david@example.com,active,2026-01-01T10:00:00
+105,Eva,Germany,,active,2026-03-01T10:00:00
+106,Frank,,frank@example.com,active,2026-01-20T10:00:00
+,Ghost,Austria,ghost@example.com,active,2026-01-01T10:00:00
+107,Grace,Austria,grace@example.com,ACTIVE,2026-01-01T10:00:00

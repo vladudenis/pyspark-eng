@@ -1,0 +1,10 @@
+product_id,sku,product_name,category,list_price_eur,is_active
+501,ALP-SHELL,Alpine Shell Jacket,apparel,220.00,true
+502,MER-BASE,Merino Base Layer,apparel,89.00,true
+503,TRL-RUN,Trail Runner,footwear,140.00,true
+504,CRB-POLE,Carbon Trekking Pole,equipment,75.00,true
+505,SMT-PACK,Summit 45 Pack,equipment,160.00,true
+506,GLC-SUN,Glacier Sunglasses,accessories,95.00,true
+507,DWN-BAG,Down Sleeping Bag,equipment,280.00,true
+508,LANTERN,Discontinued Lantern,equipment,40.00,false
+508,LANTERN,Discontinued Lantern,equipment,40.00,false

@@ -1,0 +1,19 @@
+# Copy this file when you run on Fabric, Databricks, or another cluster.
+# Leave master empty there, and replace the paths.
+environment: example
+log_level: INFO
+
+spark:
+  app_name: pyspark-engineering
+  master:
+  log_level: WARN
+  configs: {}
+
+input:
+  customers: abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<lakehouse>/Files/raw/customers.csv
+  products: abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<lakehouse>/Files/raw/products.csv
+  transactions: abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<lakehouse>/Files/raw/transactions.csv
+
+output:
+  path: abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<lakehouse>/Tables/customer_metrics
+  format: delta

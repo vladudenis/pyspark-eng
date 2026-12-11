@@ -1,0 +1,8 @@
+pyspark==4.3.0
+pandas>=2.2.0,<3
+pyarrow>=18
+pyyaml>=6
+pytest>=8
+ruff>=0.8
+jupyterlab>=4
+ipykernel>=6

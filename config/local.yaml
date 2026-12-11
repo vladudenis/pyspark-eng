@@ -1,0 +1,18 @@
+environment: local
+log_level: INFO
+
+spark:
+  app_name: pyspark-engineering-local
+  master: local[*]
+  log_level: WARN
+  configs:
+    spark.sql.shuffle.partitions: "4"
+
+input:
+  customers: data/raw/customers.csv
+  products: data/raw/products.csv
+  transactions: data/raw/transactions.csv
+
+output:
+  path: data/processed/customer_metrics
+  format: parquet
