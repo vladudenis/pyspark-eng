@@ -5,14 +5,20 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pyspark.errors import AnalysisException
 from pyspark.sql import SparkSession
 
 SRC_ROOT = Path(__file__).resolve().parents[1]
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
-from config.settings import BRONZE_SCHEMA, BRONZE_TABLES, CATALOG, RAW_FILES, RAW_SCHEMA  # noqa: E402
+from config.settings import (  # noqa: E402
+    BRONZE_SCHEMA,
+    BRONZE_TABLES,
+    CATALOG,
+    RAW_FILES,
+    RAW_SCHEMA,
+    RAW_VOLUME,
+)
 from ingestion.ingestion import ingest_csv  # noqa: E402
 
 PROJECT_ROOT = SRC_ROOT.parents[1]
@@ -28,9 +34,43 @@ def _join(root: str, relative: str) -> str:
 
 
 def _normalize(path: str) -> str:
-    if path.startswith("dbfs:/Volumes/"):
+    if path.startswith("dbfs:"):
         return path.removeprefix("dbfs:")
     return path
+
+
+def _dbutils(spark: SparkSession):
+    from pyspark.dbutils import DBUtils
+
+    return DBUtils(spark)
+
+
+def _exists(spark: SparkSession, path: str) -> bool:
+    try:
+        _dbutils(spark).fs.ls(path)
+    except Exception:
+        return False
+    return True
+
+
+def _sources_under(root: str) -> dict[str, str | list[str]]:
+    sources: dict[str, str | list[str]] = {}
+    for name, relative in RAW_FILES.items():
+        if isinstance(relative, list):
+            sources[name] = [_join(root, path) for path in relative]
+        else:
+            sources[name] = _join(root, relative)
+    return sources
+
+
+def _flat_paths(sources: dict[str, str | list[str]]) -> list[str]:
+    paths: list[str] = []
+    for path in sources.values():
+        if isinstance(path, list):
+            paths.extend(path)
+        else:
+            paths.append(path)
+    return paths
 
 
 def _local_sources() -> dict[str, str | list[str]]:
@@ -43,34 +83,32 @@ def _local_sources() -> dict[str, str | list[str]]:
     return sources
 
 
-def _volume_roots(spark: SparkSession) -> list[str]:
-    pinned = os.environ.get("TOP_SPENDERS_RAW_VOLUME")
-    if pinned:
-        return [f"/Volumes/{CATALOG}/{RAW_SCHEMA}/{pinned}"]
-
-    volumes = spark.sql(f"SHOW VOLUMES IN {CATALOG}.{RAW_SCHEMA}")
-    if "volume_name" in volumes.columns:
-        name_column = "volume_name"
-    elif "volumeName" in volumes.columns:
-        name_column = "volumeName"
-    else:
-        raise RuntimeError(f"Unexpected SHOW VOLUMES columns: {volumes.columns}")
-
-    return [f"/Volumes/{CATALOG}/{RAW_SCHEMA}/{row[name_column]}" for row in volumes.collect()]
+def _raw_root() -> str:
+    override = os.environ.get("TOP_SPENDERS_RAW_ROOT")
+    if override:
+        return override.rstrip("/")
+    volume = os.environ.get("TOP_SPENDERS_RAW_VOLUME", RAW_VOLUME)
+    return f"/Volumes/{CATALOG}/{RAW_SCHEMA}/{volume}"
 
 
 def _csv_paths(spark: SparkSession, root: str) -> list[str]:
-    try:
-        rows = (
-            spark.read.format("binaryFile")
-            .option("recursiveFileLookup", "true")
-            .load(root)
-            .select("path")
-            .collect()
-        )
-    except AnalysisException:
-        return []
-    return [_normalize(row.path) for row in rows if row.path.lower().endswith(".csv")]
+    """List CSV files under a volume. Spark's binary reader does not recurse volumes."""
+    dbutils = _dbutils(spark)
+    found: list[str] = []
+    pending = [root]
+    seen: set[str] = set()
+    while pending:
+        current = pending.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        for entry in dbutils.fs.ls(current):
+            path = _normalize(entry.path).rstrip("/")
+            if entry.isDir():
+                pending.append(path)
+            elif path.lower().endswith(".csv"):
+                found.append(path)
+    return found
 
 
 def _choose(found: list[str], relative: str) -> str:
@@ -90,33 +128,19 @@ def _choose(found: list[str], relative: str) -> str:
 
 
 def _databricks_sources(spark: SparkSession) -> dict[str, str | list[str]]:
-    override = os.environ.get("TOP_SPENDERS_RAW_ROOT")
-    if override:
-        sources: dict[str, str | list[str]] = {}
-        for name, relative in RAW_FILES.items():
-            if isinstance(relative, list):
-                sources[name] = [_join(override, path) for path in relative]
-            else:
-                sources[name] = _join(override, relative)
-        return sources
+    root = _raw_root()
+    for prefix in ("", "top_spenders", "data/raw/top_spenders"):
+        candidate = root if prefix == "" else _join(root, prefix)
+        sources = _sources_under(candidate)
+        if all(_exists(spark, path) for path in _flat_paths(sources)):
+            return sources
 
-    roots = _volume_roots(spark)
-    if not roots:
-        raise FileNotFoundError(
-            f"No volumes in {CATALOG}.{RAW_SCHEMA}. "
-            "Upload the raw CSVs into a volume in that schema."
-        )
-
-    found: list[str] = []
-    for root in roots:
-        found.extend(_csv_paths(spark, root))
+    found = _csv_paths(spark, root)
     if not found:
-        raise FileNotFoundError(
-            f"No CSV files in {roots}. "
-            f"Upload the raw extracts into a volume in {CATALOG}.{RAW_SCHEMA}."
-        )
+        names = [entry.name for entry in _dbutils(spark).fs.ls(root)]
+        raise FileNotFoundError(f"No CSV files under {root}. Entries there: {names}")
 
-    sources: dict[str, str | list[str]] = {}
+    sources = {}
     for name, relative in RAW_FILES.items():
         if isinstance(relative, list):
             sources[name] = [_choose(found, path) for path in relative]

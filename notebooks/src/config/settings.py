@@ -2,6 +2,7 @@
 
 CATALOG = "top_spenders"
 RAW_SCHEMA = "raw"
+RAW_VOLUME = "top_spenders"
 BRONZE_SCHEMA = "bronze"
 SILVER_SCHEMA = "silver"
 GOLD_SCHEMA = "gold"
