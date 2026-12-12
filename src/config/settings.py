@@ -15,6 +15,12 @@ SILVER_TABLES = {
     "quarantine_customers": f"{SILVER}.quarantine_customers",
     "orders": f"{SILVER}.orders",
     "quarantine_orders": f"{SILVER}.quarantine_orders",
+    "order_lines": f"{SILVER}.order_lines",
+    "quarantine_order_lines": f"{SILVER}.quarantine_order_lines",
+    "products": f"{SILVER}.products",
+    "quarantine_products": f"{SILVER}.quarantine_products",
+    "fx_rates": f"{SILVER}.fx_rates",
+    "quarantine_fx_rates": f"{SILVER}.quarantine_fx_rates",
 }
 
 BRONZE_TABLES = {
