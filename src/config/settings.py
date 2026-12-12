@@ -9,6 +9,12 @@ GOLD_SCHEMA = "gold"
 
 BRONZE = f"{CATALOG}.{BRONZE_SCHEMA}"
 SILVER = f"{CATALOG}.{SILVER_SCHEMA}"
+GOLD = f"{CATALOG}.{GOLD_SCHEMA}"
+
+GOLD_TABLES = {
+    "customer_spending": f"{GOLD}.customer_spending",
+    "unmatched_fx_orders": f"{GOLD}.unmatched_fx_orders",
+}
 
 SILVER_TABLES = {
     "customers": f"{SILVER}.customers",
